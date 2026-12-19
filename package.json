@@ -1,0 +1,29 @@
+{
+  "name": "campusnexus-student-management-system",
+  "version": "2.0.0",
+  "description": "CampusNexus - full-stack Student Management System (Express + PostgreSQL)",
+  "main": "backend/server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "migrate": "node backend/db/migrate.js",
+    "seed": "node backend/db/seed.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}
