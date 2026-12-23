@@ -26,6 +26,8 @@ class Config:
                            database=os.getenv("MYSQL_DATABASE", "sms"))
         self.MYSQL_SSL = _bool("MYSQL_SSL")
         self.MYSQL_SSL_CA = os.getenv("MYSQL_SSL_CA", "")
+        self.GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+        self.GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
         self.TIMEZONE = os.getenv("APP_TIMEZONE", "Asia/Kolkata")
         self.COLLEGE_NAME = os.getenv("COLLEGE_NAME", "CampusNexus College")
         self.LOW_ATTENDANCE = float(os.getenv("LOW_ATTENDANCE_PERCENT", "75"))

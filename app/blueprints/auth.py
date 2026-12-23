@@ -8,6 +8,16 @@ bp = Blueprint("auth", __name__)
 DUMMY = generate_password_hash("timing-equaliser")
 
 
+def start_session(user):
+    db.update("users", user["id"], {"failed_logins": 0, "locked_until": None, "last_login": services.now()})
+    db.commit()
+    session.clear()
+    session.permanent = True
+    session.update(uid=user["id"], sv=user["session_version"])
+    flash(f"Welcome, {user['name']}.", "success")
+    return redirect(url_for("main.dashboard"))
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
@@ -21,13 +31,7 @@ def login():
         if user and user["locked_until"] and user["locked_until"] > now:
             error = "Too many failed attempts. Try again in 15 minutes."
         elif check_password_hash(user["password_hash"] if user else DUMMY, pw) and user and user["is_active"]:
-            db.update("users", user["id"], {"failed_logins": 0, "locked_until": None, "last_login": now})
-            db.commit()
-            session.clear()
-            session.permanent = True
-            session.update(uid=user["id"], sv=user["session_version"])
-            flash(f"Welcome, {user['name']}.", "success")
-            return redirect(url_for("main.dashboard"))
+            return start_session(user)
         else:
             if user:
                 fails = user["failed_logins"] + 1

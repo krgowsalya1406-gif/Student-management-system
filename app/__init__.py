@@ -14,8 +14,8 @@ def create_app(overrides=None):
     if app.config["PRODUCTION"]:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from .blueprints import auth, main, people, academics, attendance, exams, fees, work, comms, reports
-    for module in (auth, main, people, academics, attendance, exams, fees, work, comms, reports):
+    from .blueprints import auth, main, people, academics, attendance, exams, fees, work, comms, reports, google
+    for module in (auth, google, main, people, academics, attendance, exams, fees, work, comms, reports):
         app.register_blueprint(module.bp)
 
     app.before_request(security.load_user)
@@ -26,7 +26,7 @@ def create_app(overrides=None):
     def inject():
         unread = db.scalar("SELECT COUNT(*) FROM notifications WHERE user_id=%s AND is_read=0",
                            (g.user["id"],)) if g.get("user") else 0
-        return {"csrf_token": security.csrf_token, "user": g.get("user"), "roles": security.ROLES, "unread": unread,
+        return {"csrf_token": security.csrf_token, "user": g.get("user"), "roles": security.ROLES, "unread": unread, "google_enabled": google.enabled(),
                 "college": app.config["COLLEGE_NAME"], "low_limit": app.config["LOW_ATTENDANCE"],
                 "is_admin": bool(g.get("user")) and g.user["role"] in security.ADMINS, "today": services.today()}
 
