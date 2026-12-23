@@ -5,7 +5,7 @@ mkdir -p /run/mysqld /tmp/db
 chown mysql:mysql /run/mysqld /tmp/db
 mariadb-install-db --no-defaults --user=mysql --datadir=/tmp/db >/dev/null
 mariadbd --no-defaults --user=mysql --datadir=/tmp/db --socket=/run/mysqld/mysqld.sock --bind-address=127.0.0.1 --port=3306 \
-  --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=20 &
+  --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=20 --log-warnings=1 &
 i=0
 until mariadb-admin --no-defaults --socket=/run/mysqld/mysqld.sock ping >/dev/null 2>&1; do
   i=$((i+1)); [ "$i" -lt 60 ] || { echo "Database did not start"; exit 1; }; sleep 1
