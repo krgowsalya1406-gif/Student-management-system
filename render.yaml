@@ -1,0 +1,22 @@
+# Render has no managed MySQL: create a MySQL database elsewhere (Aiven, TiDB Cloud, Railway, etc.)
+# and paste its details when Render asks for them.
+services:
+  - type: web
+    name: campusnexus-mysql
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask --app wsgi init-db && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /health
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: SECRET_KEY, generateValue: true }
+      - { key: MYSQL_URL, sync: false }
+      - { key: MYSQL_SSL, value: "true" }
+      - { key: MYSQL_SSL_CA, sync: false }
+      - { key: SUPERADMIN_EMAIL, sync: false }
+      - { key: SUPERADMIN_PASSWORD, sync: false }
+      - { key: COLLEGE_NAME, value: CampusNexus College }
+      - { key: APP_TIMEZONE, value: Asia/Kolkata }
+      - { key: SEED_DEMO_DATA, value: "false" }
+      - { key: DEMO_PASSWORD, sync: false }

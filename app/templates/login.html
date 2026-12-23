@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth %}
+<div class="card login">
+  <div class="card-body p-4 p-sm-5">
+    <div class="brand-lg"><i class="bi bi-mortarboard-fill"></i></div>
+    <h1 class="h4 text-center mb-1">{{ college }}</h1>
+    <p class="text-body-secondary text-center mb-4">Smart Student Management System</p>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control mb-3" id="email" name="email" type="email" required autofocus autocomplete="username" value="{{ request.form.get('email','') }}">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control mb-4" id="password" name="password" type="password" required autocomplete="current-password">
+      <button class="btn btn-primary w-100">Sign in</button>
+    </form>
+    <p class="small text-body-secondary text-center mt-3 mb-0">Forgot your password? Ask your college administrator to reset it.</p>
+  </div>
+</div>
+{% endblock %}

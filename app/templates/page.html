@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros.html" import btn, control with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}</h1>{% if subtitle %}<p>{{ subtitle }}</p>{% endif %}</div>
+  {% if actions %}<div class="d-flex flex-wrap gap-2">{% for a in actions %}{{ btn(a) }}{% endfor %}</div>{% endif %}
+</div>
+<div class="row g-3">
+{% for b in blocks %}
+  {% set n = loop.index %}
+  {% if b.kind == 'stats' %}
+    {% for label, value, icon, colour, url in b['items'] %}
+    <div class="col-6 col-xl-3"><{{ 'a href="%s"'|format(url)|safe if url else 'div' }} class="card stat">
+      <div class="card-body"><span class="stat-icon text-bg-{{ colour }}"><i class="bi bi-{{ icon }}"></i></span>
+        <div><div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div></div></div>
+    </{{ 'a' if url else 'div' }}></div>
+    {% endfor %}
+  {% elif b.kind == 'note' %}
+    <div class="col-12"><div class="alert alert-{{ b.style }} mb-0">{{ b.text }}</div></div>
+  {% elif b.kind == 'tabs' %}
+    <div class="col-12"><ul class="nav nav-pills gap-1">{% for label, url, active in b['items'] %}<li class="nav-item"><a class="nav-link {{ 'active' if active }}" href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul></div>
+  {% elif b.kind == 'filters' %}
+    <div class="col-12"><form class="card" method="get"><div class="card-body row g-2 align-items-end">
+      {% if request.args.get('kind') %}<input type="hidden" name="kind" value="{{ request.args.get('kind') }}">{% endif %}
+      {% for f in b.fields %}<div class="col-md-{{ f.col }}"><label class="form-label small" for="f{{ n }}-{{ f.name }}">{{ f.label }}</label>{{ control(f, 'f%s-%s'|format(n, f.name)) }}</div>{% endfor %}
+      <div class="col-auto"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a class="btn btn-link" href="{{ request.path }}{{ '?kind=' ~ request.args.get('kind') if request.args.get('kind') }}">Reset</a></div>
+    </div></form></div>
+  {% elif b.kind == 'form' %}
+    <div class="col-12"><div class="card">
+      {% if b.title %}<div class="card-header">{{ b.title }}</div>{% endif %}
+      <form class="card-body" method="post" action="{{ b.action or request.full_path }}" {% if b.multipart %}enctype="multipart/form-data"{% endif %}>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          {% for f in b.fields %}
+            {% set id = 'i%s-%s'|format(n, f.name) %}
+            {% if f.type == 'hidden' %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+            {% elif f.type == 'checkbox' %}<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" value="1" name="{{ f.name }}" id="{{ id }}"><label class="form-check-label" for="{{ id }}">{{ f.label }}</label></div></div>
+            {% else %}<div class="col-md-{{ f.col }}"><label class="form-label" for="{{ id }}">{{ f.label }}{% if f.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+              {{ control(f, id) }}{% if f.help %}<div class="form-text">{{ f.help }}</div>{% endif %}</div>{% endif %}
+          {% endfor %}
+        </div>
+        <div class="mt-3 d-flex gap-2"><button class="btn btn-primary">{{ b.submit }}</button>
+          {% if b.cancel %}<a class="btn btn-outline-secondary" href="{{ b.cancel }}">Cancel</a>{% endif %}</div>
+      </form>
+    </div></div>
+  {% elif b.kind == 'details' %}
+    <div class="col-12"><div class="card"><div class="card-header">{{ b.title }}</div><div class="card-body d-flex flex-wrap gap-4">
+      {% if b.photo %}<img class="photo" src="{{ b.photo }}" alt="Photograph">{% endif %}
+      <dl class="row flex-grow-1 mb-0">{% for k, v in b.pairs %}<dt class="col-sm-3">{{ k }}</dt><dd class="col-sm-9 pre">{{ v }}</dd>{% endfor %}</dl>
+    </div></div></div>
+  {% elif b.kind == 'chart' %}
+    <div class="col-lg-{{ b.col }}"><div class="card h-100"><div class="card-header">{{ b.title }}</div><div class="card-body">
+      {% if b.empty %}<div class="empty"><i class="bi bi-bar-chart"></i><p>No data yet.</p></div>
+      {% else %}<div class="chart"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading</span></div>
+        <canvas data-chart="{{ b.config|tojson|forceescape }}" aria-label="{{ b.title }}" role="img"></canvas></div>{% endif %}
+    </div></div></div>
+  {% elif b.kind == 'week' %}
+    <div class="col-12"><div class="card"><div class="card-header">{{ b.title or 'Weekly view' }}</div>
+      {% if not b.slots %}<div class="card-body"><div class="empty"><i class="bi bi-calendar-x"></i><p>No periods scheduled.</p></div></div>
+      {% else %}<div class="table-responsive"><table class="table table-bordered week mb-0">
+        <thead><tr><th scope="col">Time</th>{% for d in b.days %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for slot, byday in b.slots %}<tr><th scope="row" class="text-nowrap">{{ slot[0]|hm }}–{{ slot[1]|hm }}</th>
+          {% for d in b.days %}<td>{% for p in byday.get(loop.index, []) %}<div class="period"><strong>{{ p.code }}</strong> {{ p.subject }}<small>{{ p.course }} {{ p.semester }}-{{ p.section }} · {{ p.room }}<br>{{ p.faculty }}</small>
+            {% if b.actions %}{{ btn({'label':'Delete period','url':url_for('academics.period_delete', row_id=p.id),'icon':'trash','style':'outline-danger','method':'post','confirm':'Delete this period?'}, true) }}{% endif %}</div>{% endfor %}</td>{% endfor %}
+        </tr>{% endfor %}</tbody></table></div>{% endif %}
+    </div></div>
+  {% elif b.kind == 'table' %}
+    <div class="col-12"><div class="card">
+      {% if b.title or b.rows|length > 8 %}<div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap"><span>{{ b.title or '' }}</span>
+        {% if b.rows|length > 8 %}<input class="form-control form-control-sm quick" type="search" placeholder="Filter this table…" aria-label="Filter this table">{% endif %}</div>{% endif %}
+      {% if not b.rows %}<div class="card-body"><div class="empty"><i class="bi bi-inbox"></i><p>{{ b.empty }}</p></div></div>
+      {% else %}
+      {% if b.form %}<form method="post" action="{{ b.form }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endif %}
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr>{% for h in b.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in b.rows %}<tr>{% for cell in row %}<td>{% if cell is sequence and cell is not string %}<div class="row-actions">{% for a in cell if a %}{{ btn(a, true) }}{% endfor %}</div>{% else %}{{ cell if cell is not none else '—' }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+      {% if b.form %}<div class="card-footer"><button class="btn btn-primary">{{ b.submit }}</button></div></form>{% endif %}
+      {% endif %}
+      {% if b.pager and b.pager.pages > 1 %}<div class="card-footer d-flex justify-content-between align-items-center">
+        <small>{{ b.pager.total }} records · page {{ b.pager.page }} of {{ b.pager.pages }}</small>
+        <div class="btn-group">
+          <a class="btn btn-sm btn-outline-primary {{ 'disabled' if b.pager.page <= 1 }}" href="{{ b.pager.url(b.pager.page - 1) }}">Previous</a>
+          <a class="btn btn-sm btn-outline-primary {{ 'disabled' if b.pager.page >= b.pager.pages }}" href="{{ b.pager.url(b.pager.page + 1) }}">Next</a>
+        </div></div>{% endif %}
+    </div></div>
+  {% endif %}
+{% endfor %}
+</div>
+{% endblock %}

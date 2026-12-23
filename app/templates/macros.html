@@ -1,0 +1,24 @@
+{% macro btn(b, small=false) %}
+  {% if b.method == 'post' %}
+  <form method="post" action="{{ b.url }}" class="d-inline" {% if b.confirm %}data-confirm="{{ b.confirm }}"{% endif %}>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-{{ b.style }} {{ 'btn-sm' if small }}" title="{{ b.label }}" aria-label="{{ b.label }}">{% if b.icon %}<i class="bi bi-{{ b.icon }}"></i>{% endif %}{% if not small %} {{ b.label }}{% endif %}</button>
+  </form>
+  {% else %}
+  <a class="btn btn-{{ b.style }} {{ 'btn-sm' if small }}" href="{{ b.url }}" title="{{ b.label }}" aria-label="{{ b.label }}">{% if b.icon %}<i class="bi bi-{{ b.icon }}"></i>{% endif %}{% if not small or not b.icon or b.style == 'outline-primary' and b.icon in ['download','eye','calendar-check','pencil-square','key'] %} {{ b.label }}{% endif %}</a>
+  {% endif %}
+{% endmacro %}
+
+{% macro control(f, id) %}
+  {% if f.type == 'select' %}
+  <select class="form-select" id="{{ id }}" name="{{ f.name }}" {{ 'required' if f.required }}>
+    {% if f.required and not f.value %}<option value="">Choose…</option>{% endif %}
+    {% for v, label in f.options %}<option value="{{ v }}" {{ 'selected' if v == f.value|string }}>{{ label|title if label is string and label.islower() else label }}</option>{% endfor %}
+  </select>
+  {% elif f.type == 'textarea' %}
+  <textarea class="form-control" id="{{ id }}" name="{{ f.name }}" rows="4" {{ 'required' if f.required }}>{{ f.value }}</textarea>
+  {% else %}
+  <input class="form-control" id="{{ id }}" name="{{ f.name }}" type="{{ f.type }}" {% if f.type not in ['file','password'] %}value="{{ f.value }}"{% endif %}
+    {{ 'required' if f.required }} {{ f.attrs|xmlattr }} {% if f.type == 'password' %}autocomplete="new-password" minlength="8"{% endif %}>
+  {% endif %}
+{% endmacro %}
